@@ -201,6 +201,39 @@ ${methods}
   assert.equal(instance.calls.at(-1).isError, true);
 });
 
+test('an HTTP 200 Anubis challenge is treated as unavailable before verification', () => {
+  const src = fs.readFileSync(MAIN_JS, 'utf8');
+  assert.match(
+    src,
+    /const sourceInfo = fetchResult\.content;\s*if \(this\.sourceIsAntiBotChallenge\(sourceInfo\)\) \{\s*this\.showAntiBotSourceInput\(refUrl\);\s*return;/,
+    'challenge detection must run before fetched content becomes the active source',
+  );
+  const start = src.indexOf('        showAntiBotSourceInput(url) {');
+  const end = src.indexOf('        showDownloadableSourceInput(url, message) {', start);
+  assert.ok(start !== -1 && end > start, 'could not locate anti-bot source methods');
+  const methods = src.slice(start, end);
+
+  const Harness = new Function(`
+    class Harness {
+      constructor() { this.calls = []; }
+      t(en) { return en; }
+      showDownloadableSourceInput(url, message) { this.calls.push({ url, message }); }
+${methods}
+    }
+    return Harness;
+  `)();
+  const instance = new Harness();
+
+  assert.equal(instance.sourceIsAntiBotChallenge('Making sure you\'re not a bot! Protected by Anubis.'), true);
+  assert.equal(instance.sourceIsAntiBotChallenge('An article about the Egyptian god Anubis.'), false);
+  assert.equal(instance.sourceIsAntiBotChallenge('Ordinary scholarly article content about automated bots.'), false);
+
+  const url = 'https://periodicos.example/article/view/123/456';
+  instance.showAntiBotSourceInput(url);
+  assert.equal(instance.calls[0].url, url);
+  assert.match(instance.calls[0].message, /anti-bot challenge/);
+});
+
 test('an unlinked source opens the PDF upload path and displays its retained locator', () => {
   const src = fs.readFileSync(MAIN_JS, 'utf8');
   assert.match(

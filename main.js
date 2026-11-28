@@ -4787,6 +4787,8 @@ function useToolforgeSourceFetcher() {
             'Aucune URL en ligne n’a été trouvée. Téléversez une copie numérique (PDF) ci-dessous; les pages ou le localisateur cités{locator} seront utilisés.',
         'The PDF could not be fetched automatically. Open it in your browser, download it, then upload it below.':
             'Le PDF n’a pas pu être récupéré automatiquement. Ouvrez-le dans votre navigateur, téléchargez-le, puis téléversez-le ci-dessous.',
+        'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
+            'La page récupérée est une protection anti-bot, et non la source. Ouvrez la source dans votre navigateur, téléchargez le PDF, puis téléversez-le ci-dessous.',
         'Manual Source Text:': 'Texte de source manuel :',
         'No source loaded.': 'Aucune source chargée.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5181,6 +5183,8 @@ function useToolforgeSourceFetcher() {
             'No se ha encontrado ninguna URL en línea. Puede cargarse una copia digital (PDF) a continuación; se usarán las páginas o el localizador citados{locator}.',
         'The PDF could not be fetched automatically. Open it in your browser, download it, then upload it below.':
             'El PDF no se ha podido obtener automáticamente. Puede abrirse en el navegador, descargarse y cargarse a continuación.',
+        'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
+            'La página obtenida es una protección antibot, no la fuente. Puede abrirse la fuente en el navegador, descargarse el PDF y cargarse a continuación.',
         'Manual Source Text:': 'Texto de la fuente introducido manualmente:',
         'No source loaded.': 'No hay ninguna fuente cargada.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5571,6 +5575,8 @@ function useToolforgeSourceFetcher() {
             'URL в интернете не найден. Загрузите цифровую копию (PDF) ниже; будут использованы указанные страницы или локатор{locator}.',
         'The PDF could not be fetched automatically. Open it in your browser, download it, then upload it below.':
             'Не удалось получить PDF автоматически. Откройте его в браузере, скачайте и загрузите ниже.',
+        'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
+            'Полученная страница — защита от ботов, а не источник. Откройте источник в браузере, скачайте PDF и загрузите его ниже.',
         'Manual Source Text:': 'Текст источника (введён вручную):',
         'No source loaded.': 'Источник не загружен.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5969,6 +5975,8 @@ function useToolforgeSourceFetcher() {
             'לא נמצאה כתובת URL מקוונת. ניתן להעלות עותק דיגיטלי (PDF) למטה; ייעשה שימוש בעמודים או במאתר שצוינו{locator}.',
         'The PDF could not be fetched automatically. Open it in your browser, download it, then upload it below.':
             'לא ניתן היה לאחזר את ה־PDF באופן אוטומטי. יש לפתוח אותו בדפדפן, להוריד אותו ואז להעלות אותו למטה.',
+        'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
+            'העמוד שאוחזר הוא הגנה מפני בוטים ולא המקור. יש לפתוח את המקור בדפדפן, להוריד את ה־PDF ואז להעלות אותו למטה.',
         'Manual Source Text:': 'טקסט מקור שהוזן ידנית:',
         'No source loaded.': 'לא נטען מקור.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -8727,6 +8735,10 @@ function useToolforgeSourceFetcher() {
                 }
 
                 const sourceInfo = fetchResult.content;
+                if (this.sourceIsAntiBotChallenge(sourceInfo)) {
+                    this.showAntiBotSourceInput(refUrl);
+                    return;
+                }
                 this.activeSource = sourceInfo;
                 const sourceElement = document.getElementById('verifier-source-text');
 
@@ -8810,6 +8822,23 @@ function useToolforgeSourceFetcher() {
         showUnavailablePdfInput(url) {
             const message = this.t('The PDF could not be fetched automatically. Open it in your browser, download it, then upload it below.');
             this.showDownloadableSourceInput(url, message);
+        }
+
+        showAntiBotSourceInput(url) {
+            const message = this.t('The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.');
+            this.showDownloadableSourceInput(url, message);
+        }
+
+        // Some protection pages return HTTP 200, so the fetch layer cannot
+        // classify them as failures. Keep these signatures deliberately
+        // specific: ordinary articles may discuss bots or even Anubis, but do
+        // not normally contain the challenge product's own boilerplate.
+        sourceIsAntiBotChallenge(sourceInfo) {
+            const text = String(sourceInfo || '');
+            return /(?:protected|powered)\s+by\s+anubis/i.test(text)
+                || /making sure (?:you(?:'|’)?re|you are) not a bot/i.test(text)
+                || /anubis[^\n]{0,160}(?:proof[- ]of[- ]work|challenge)/i.test(text)
+                || /just a moment[^\n]{0,240}(?:security verification|enable javascript and cookies)/i.test(text);
         }
 
         showDownloadableSourceInput(url, message) {
