@@ -69,6 +69,27 @@ test('extractHttpUrl prefers a direct PDF over an earlier DOI link', () => {
   assert.equal(extractHttpUrl(element), pdfUrl);
 });
 
+test('extractHttpUrl prefers read-online source over ISSN registries and DOI', () => {
+  // frwiki sandbox reference: CS1 puts both ISSNs and the DOI before the
+  // source link. The first ISSN currently serves an Anubis challenge and is
+  // not the cited article in any event.
+  const sourceUrl = 'https://periodicos.ufsc.br/index.php/principia/article/view/1808-1711.2014v18n2p209/29398';
+  const jsdom = new JSDOM(`<!DOCTYPE html><body><span id="container">
+    <a href="https://portal.issn.org/resource/ISSN/1808-1711">1808-1711</a>
+    <a href="https://portal.issn.org/resource/ISSN/1414-4247">1414-4247</a>
+    <a href="https://dx.doi.org/10.5007/1808-1711.2014v18n2p209">DOI</a>
+    <a href="${sourceUrl}">lire en ligne</a>
+  </span></body>`);
+  const element = jsdom.window.document.getElementById('container');
+  assert.equal(extractHttpUrl(element), sourceUrl);
+});
+
+test('extractHttpUrl still uses a DOI when it is the only source link', () => {
+  const doi = 'https://doi.org/10.1000/example';
+  const jsdom = new JSDOM(`<!DOCTYPE html><body><span id="container"><a href="${doi}">DOI</a></span></body>`);
+  assert.equal(extractHttpUrl(jsdom.window.document.getElementById('container')), doi);
+});
+
 test('extractHttpUrl prefers Internet Archive URLs over live URLs', () => {
   const archiveUrl = 'https://web.archive.org/web/20250515222512/https://example.com/page';
   const jsdom = new JSDOM(`<!DOCTYPE html><body><span id="container">

@@ -5,9 +5,14 @@
 // supplies the global.
 
 const ARCHIVE_HOST_PATTERN = /web\.archive\.org|archive\.today|archive\.is|archive\.ph|webcitation\.org/i;
+const IDENTIFIER_REGISTRY_PATTERN = /^https?:\/\/(?:dx\.)?doi\.org\/|^https?:\/\/portal\.issn\.org\/resource\/ISSN\//i;
 
 export function isArchiveUrl(href) {
     return ARCHIVE_HOST_PATTERN.test(href);
+}
+
+function isIdentifierRegistryUrl(href) {
+    return IDENTIFIER_REGISTRY_PATTERN.test(href);
 }
 
 // Wikimedia-family internal wikilinks (a[href^="http"] resolves to an absolute
@@ -95,7 +100,14 @@ export function extractHttpUrl(element) {
     for (const link of links) {
         if (!isArchiveUrl(link.href) && /\.pdf(?:$|[?#])/i.test(link.href)) return link.href;
     }
-    // Then any live URL; other archive services (archive.today etc.) last.
+    // Prefer the publisher/repository link over identifier registries. CS1
+    // renders ISSNs and DOI before "read online"; the former describe the
+    // journal or resolve an identifier, while the latter is the cited source.
+    for (const link of links) {
+        if (!isArchiveUrl(link.href) && !isIdentifierRegistryUrl(link.href)) return link.href;
+    }
+    // A DOI remains useful when the citation has no source link of its own.
+    // Other archive services (archive.today etc.) remain the last resort.
     for (const link of links) {
         if (!isArchiveUrl(link.href)) return link.href;
     }
