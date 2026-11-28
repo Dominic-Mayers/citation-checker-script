@@ -9,6 +9,7 @@ import {
   isGoogleBooksUrl,
   isArchiveUrl,
   isInternalWikiLink,
+  isWikipediaLibraryProxyUrl,
   parseArchiveOrgUrl,
 } from '../core/urls.js';
 
@@ -88,6 +89,19 @@ test('extractHttpUrl still uses a DOI when it is the only source link', () => {
   const doi = 'https://doi.org/10.1000/example';
   const jsdom = new JSDOM(`<!DOCTYPE html><body><span id="container"><a href="${doi}">DOI</a></span></body>`);
   assert.equal(extractHttpUrl(jsdom.window.document.getElementById('container')), doi);
+});
+
+test('extractHttpUrl ranks Wikipedia Library links by their embedded destinations', () => {
+  const wrap = target => `https://wikipedialibrary.idm.oclc.org/login?url=${encodeURIComponent(target)}`;
+  const doiProxy = wrap('https://dx.doi.org/10.5007/1808-1711.2014v18n2p209');
+  const sourceProxy = wrap('https://periodicos.ufsc.br/index.php/principia/article/view/1808-1711.2014v18n2p209/29398');
+  const jsdom = new JSDOM(`<!DOCTYPE html><body><span id="container">
+    <a href="${doiProxy}">DOI</a><a href="${sourceProxy}">lire en ligne</a>
+  </span></body>`);
+
+  assert.equal(extractHttpUrl(jsdom.window.document.getElementById('container')), sourceProxy);
+  assert.equal(isWikipediaLibraryProxyUrl(sourceProxy), true);
+  assert.equal(isWikipediaLibraryProxyUrl('https://periodicos.ufsc.br/article.pdf'), false);
 });
 
 test('extractHttpUrl prefers Internet Archive URLs over live URLs', () => {

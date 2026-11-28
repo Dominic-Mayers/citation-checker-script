@@ -234,6 +234,35 @@ ${methods}
   assert.match(instance.calls[0].message, /anti-bot challenge/);
 });
 
+test('a Wikipedia Library proxy link skips server fetch and preserves the browser link', () => {
+  const src = fs.readFileSync(MAIN_JS, 'utf8');
+  assert.match(
+    src,
+    /if \(isWikipediaLibraryProxyUrl\(refUrl\)\) \{\s*this\.showWikipediaLibrarySourceInput\(refUrl\);\s*return;/,
+    'authenticated library links must not be sent to the unauthenticated fetcher',
+  );
+  const start = src.indexOf('        showWikipediaLibrarySourceInput(url) {');
+  const end = src.indexOf('        // Some protection pages return', start);
+  assert.ok(start !== -1 && end > start, 'could not locate Wikipedia Library source method');
+  const method = src.slice(start, end);
+
+  const Harness = new Function(`
+    class Harness {
+      constructor() { this.calls = []; }
+      t(en) { return en; }
+      showDownloadableSourceInput(url, message) { this.calls.push({ url, message }); }
+${method}
+    }
+    return Harness;
+  `)();
+  const instance = new Harness();
+  const url = 'https://wikipedialibrary.idm.oclc.org/login?url=https://periodicos.example/article';
+  instance.showWikipediaLibrarySourceInput(url);
+
+  assert.equal(instance.calls[0].url, url);
+  assert.match(instance.calls[0].message, /requires your browser session/);
+});
+
 test('an unlinked source opens the PDF upload path and displays its retained locator', () => {
   const src = fs.readFileSync(MAIN_JS, 'utf8');
   assert.match(

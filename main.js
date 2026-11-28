@@ -1142,6 +1142,30 @@ function isIdentifierRegistryUrl(href) {
     return IDENTIFIER_REGISTRY_PATTERN.test(href);
 }
 
+function isWikipediaLibraryProxyUrl(href) {
+    try {
+        const url = new URL(href);
+        return url.hostname.toLowerCase() === 'wikipedialibrary.idm.oclc.org'
+            && url.pathname === '/login'
+            && !!url.searchParams.get('url');
+    } catch {
+        return false;
+    }
+}
+
+// Wikipedia Library rewrites external links as
+//   ...idm.oclc.org/login?url=<original URL>
+// for authenticated readers. Rank those links by the embedded destination,
+// but return the outer URL so opening it retains the reader's library access.
+function citationTargetUrl(href) {
+    if (!isWikipediaLibraryProxyUrl(href)) return href;
+    try {
+        return new URL(href).searchParams.get('url') || href;
+    } catch {
+        return href;
+    }
+}
+
 // Wikimedia-family internal wikilinks (a[href^="http"] resolves to an absolute
 // URL, so blue wikilinks like the "ISBN (identifier)" article, and the
 // Special:BookSources bookseller-list page that ISBN magic links point to, can
@@ -1218,25 +1242,27 @@ function extractHttpUrl(element) {
     // Prefer Internet Archive URLs — we fetch via the Wayback raw endpoint
     // (id_) which returns clean original content without toolbar framing.
     for (const link of links) {
-        if (/web\.archive\.org/.test(link.href)) return link.href;
+        if (/web\.archive\.org/.test(citationTargetUrl(link.href))) return link.href;
     }
     // Prefer a direct PDF over a DOI resolver or landing page. CS1 citations
     // commonly render DOI before "read online", even when the latter is the
     // actual document. Picking the DOI in that case can leave the verifier
     // with only a repository's navigation page instead of the cited pages.
     for (const link of links) {
-        if (!isArchiveUrl(link.href) && /\.pdf(?:$|[?#])/i.test(link.href)) return link.href;
+        const target = citationTargetUrl(link.href);
+        if (!isArchiveUrl(target) && /\.pdf(?:$|[?#])/i.test(target)) return link.href;
     }
     // Prefer the publisher/repository link over identifier registries. CS1
     // renders ISSNs and DOI before "read online"; the former describe the
     // journal or resolve an identifier, while the latter is the cited source.
     for (const link of links) {
-        if (!isArchiveUrl(link.href) && !isIdentifierRegistryUrl(link.href)) return link.href;
+        const target = citationTargetUrl(link.href);
+        if (!isArchiveUrl(target) && !isIdentifierRegistryUrl(target)) return link.href;
     }
     // A DOI remains useful when the citation has no source link of its own.
     // Other archive services (archive.today etc.) remain the last resort.
     for (const link of links) {
-        if (!isArchiveUrl(link.href)) return link.href;
+        if (!isArchiveUrl(citationTargetUrl(link.href))) return link.href;
     }
     return links[0].href;
 }
@@ -4801,6 +4827,8 @@ function useToolforgeSourceFetcher() {
             'Le PDF n’a pas pu être récupéré automatiquement. Ouvrez-le dans votre navigateur, téléchargez-le, puis téléversez-le ci-dessous.',
         'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
             'La page récupérée est une protection anti-bot, et non la source. Ouvrez la source dans votre navigateur, téléchargez le PDF, puis téléversez-le ci-dessous.',
+        'This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.':
+            'Ce lien de la Bibliothèque Wikipédia nécessite votre session de navigateur. Ouvrez-le, téléchargez le PDF, puis téléversez-le ci-dessous.',
         'Manual Source Text:': 'Texte de source manuel :',
         'No source loaded.': 'Aucune source chargée.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5197,6 +5225,8 @@ function useToolforgeSourceFetcher() {
             'El PDF no se ha podido obtener automáticamente. Puede abrirse en el navegador, descargarse y cargarse a continuación.',
         'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
             'La página obtenida es una protección antibot, no la fuente. Puede abrirse la fuente en el navegador, descargarse el PDF y cargarse a continuación.',
+        'This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.':
+            'Este enlace de la Biblioteca de Wikipedia requiere la sesión del navegador. Puede abrirse, descargarse el PDF y cargarse a continuación.',
         'Manual Source Text:': 'Texto de la fuente introducido manualmente:',
         'No source loaded.': 'No hay ninguna fuente cargada.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5589,6 +5619,8 @@ function useToolforgeSourceFetcher() {
             'Не удалось получить PDF автоматически. Откройте его в браузере, скачайте и загрузите ниже.',
         'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
             'Полученная страница — защита от ботов, а не источник. Откройте источник в браузере, скачайте PDF и загрузите его ниже.',
+        'This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.':
+            'Эта ссылка Библиотеки Википедии требует сеанса браузера. Откройте её, скачайте PDF и загрузите его ниже.',
         'Manual Source Text:': 'Текст источника (введён вручную):',
         'No source loaded.': 'Источник не загружен.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5989,6 +6021,8 @@ function useToolforgeSourceFetcher() {
             'לא ניתן היה לאחזר את ה־PDF באופן אוטומטי. יש לפתוח אותו בדפדפן, להוריד אותו ואז להעלות אותו למטה.',
         'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
             'העמוד שאוחזר הוא הגנה מפני בוטים ולא המקור. יש לפתוח את המקור בדפדפן, להוריד את ה־PDF ואז להעלות אותו למטה.',
+        'This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.':
+            'קישור זה של ספריית ויקיפדיה דורש את הפעלת הדפדפן. יש לפתוח אותו, להוריד את ה־PDF ואז להעלות אותו למטה.',
         'Manual Source Text:': 'טקסט מקור שהוזן ידנית:',
         'No source loaded.': 'לא נטען מקור.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -8708,6 +8742,11 @@ function useToolforgeSourceFetcher() {
                     return;
                 }
 
+                if (isWikipediaLibraryProxyUrl(refUrl)) {
+                    this.showWikipediaLibrarySourceInput(refUrl);
+                    return;
+                }
+
                 if (this.isGoogleBooksUrl(refUrl)) {
                     const message = this.t('Google Books sources cannot be fetched. Please paste the source text below.');
                     this.showSourceTextInput(false, message);
@@ -8838,6 +8877,11 @@ function useToolforgeSourceFetcher() {
 
         showAntiBotSourceInput(url) {
             const message = this.t('The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.');
+            this.showDownloadableSourceInput(url, message);
+        }
+
+        showWikipediaLibrarySourceInput(url) {
+            const message = this.t('This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.');
             this.showDownloadableSourceInput(url, message);
         }
 

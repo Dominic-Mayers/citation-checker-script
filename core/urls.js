@@ -15,6 +15,30 @@ function isIdentifierRegistryUrl(href) {
     return IDENTIFIER_REGISTRY_PATTERN.test(href);
 }
 
+export function isWikipediaLibraryProxyUrl(href) {
+    try {
+        const url = new URL(href);
+        return url.hostname.toLowerCase() === 'wikipedialibrary.idm.oclc.org'
+            && url.pathname === '/login'
+            && !!url.searchParams.get('url');
+    } catch {
+        return false;
+    }
+}
+
+// Wikipedia Library rewrites external links as
+//   ...idm.oclc.org/login?url=<original URL>
+// for authenticated readers. Rank those links by the embedded destination,
+// but return the outer URL so opening it retains the reader's library access.
+function citationTargetUrl(href) {
+    if (!isWikipediaLibraryProxyUrl(href)) return href;
+    try {
+        return new URL(href).searchParams.get('url') || href;
+    } catch {
+        return href;
+    }
+}
+
 // Wikimedia-family internal wikilinks (a[href^="http"] resolves to an absolute
 // URL, so blue wikilinks like the "ISBN (identifier)" article, and the
 // Special:BookSources bookseller-list page that ISBN magic links point to, can
@@ -91,25 +115,27 @@ export function extractHttpUrl(element) {
     // Prefer Internet Archive URLs — we fetch via the Wayback raw endpoint
     // (id_) which returns clean original content without toolbar framing.
     for (const link of links) {
-        if (/web\.archive\.org/.test(link.href)) return link.href;
+        if (/web\.archive\.org/.test(citationTargetUrl(link.href))) return link.href;
     }
     // Prefer a direct PDF over a DOI resolver or landing page. CS1 citations
     // commonly render DOI before "read online", even when the latter is the
     // actual document. Picking the DOI in that case can leave the verifier
     // with only a repository's navigation page instead of the cited pages.
     for (const link of links) {
-        if (!isArchiveUrl(link.href) && /\.pdf(?:$|[?#])/i.test(link.href)) return link.href;
+        const target = citationTargetUrl(link.href);
+        if (!isArchiveUrl(target) && /\.pdf(?:$|[?#])/i.test(target)) return link.href;
     }
     // Prefer the publisher/repository link over identifier registries. CS1
     // renders ISSNs and DOI before "read online"; the former describe the
     // journal or resolve an identifier, while the latter is the cited source.
     for (const link of links) {
-        if (!isArchiveUrl(link.href) && !isIdentifierRegistryUrl(link.href)) return link.href;
+        const target = citationTargetUrl(link.href);
+        if (!isArchiveUrl(target) && !isIdentifierRegistryUrl(target)) return link.href;
     }
     // A DOI remains useful when the citation has no source link of its own.
     // Other archive services (archive.today etc.) remain the last resort.
     for (const link of links) {
-        if (!isArchiveUrl(link.href)) return link.href;
+        if (!isArchiveUrl(citationTargetUrl(link.href))) return link.href;
     }
     return links[0].href;
 }
