@@ -272,6 +272,35 @@ ${method}
   assert.match(instance.calls[0].message, /Open the source in your browser/);
 });
 
+test('SOURCE UNAVAILABLE after verification offers the same read-online link and PDF upload', () => {
+  const src = fs.readFileSync(MAIN_JS, 'utf8');
+  assert.match(
+    src,
+    /const parsedVerdict = this\.parseVerificationResult\(result\);\s*if \(parsedVerdict\.verdict === 'SOURCE UNAVAILABLE' && this\.activeSourceUrl\) \{\s*this\.showPostVerificationSourceFallback\(this\.activeSourceUrl\);\s*\}/,
+    'a model-detected metadata/challenge page must activate the manual-source fallback',
+  );
+  const start = src.indexOf('        showPostVerificationSourceFallback(url) {');
+  const end = src.indexOf('        // Some protection pages return', start);
+  assert.ok(start !== -1 && end > start, 'could not locate post-verification fallback');
+  const method = src.slice(start, end);
+
+  const Harness = new Function(`
+    class Harness {
+      constructor() { this.calls = []; }
+      t(en) { return en; }
+      showDownloadableSourceInput(url, message) { this.calls.push({ url, message }); }
+${method}
+    }
+    return Harness;
+  `)();
+  const instance = new Harness();
+  const url = 'https://link.springer.com/chapter/example';
+  instance.showPostVerificationSourceFallback(url);
+
+  assert.equal(instance.calls[0].url, url);
+  assert.match(instance.calls[0].message, /does not contain the cited source/);
+});
+
 test('an unlinked source opens the PDF upload path and displays its retained locator', () => {
   const src = fs.readFileSync(MAIN_JS, 'utf8');
   assert.match(

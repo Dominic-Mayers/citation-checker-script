@@ -4829,6 +4829,8 @@ function useToolforgeSourceFetcher() {
             'La page récupérée est une protection anti-bot, et non la source. Ouvrez la source dans votre navigateur, téléchargez le PDF, puis téléversez-le ci-dessous.',
         'The tool could not retrieve the source{status}{reason}. Open the source in your browser, download it, then upload the PDF below.':
             'L’outil n’a pas pu récupérer la source{status}{reason}. Ouvrez la source dans votre navigateur, téléchargez-la, puis téléversez le PDF ci-dessous.',
+        'Verification found that the retrieved page does not contain the cited source. Open the source in your browser, download it, then upload the PDF below.':
+            'La vérification a constaté que la page récupérée ne contient pas la source citée. Ouvrez la source dans votre navigateur, téléchargez-la, puis téléversez le PDF ci-dessous.',
         'Manual Source Text:': 'Texte de source manuel :',
         'No source loaded.': 'Aucune source chargée.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5227,6 +5229,8 @@ function useToolforgeSourceFetcher() {
             'La página obtenida es una protección antibot, no la fuente. Puede abrirse la fuente en el navegador, descargarse el PDF y cargarse a continuación.',
         'The tool could not retrieve the source{status}{reason}. Open the source in your browser, download it, then upload the PDF below.':
             'La herramienta no ha podido obtener la fuente{status}{reason}. Puede abrirse la fuente en el navegador, descargarse y cargarse el PDF a continuación.',
+        'Verification found that the retrieved page does not contain the cited source. Open the source in your browser, download it, then upload the PDF below.':
+            'La verificación determinó que la página obtenida no contiene la fuente citada. Puede abrirse la fuente en el navegador, descargarse y cargarse el PDF a continuación.',
         'Manual Source Text:': 'Texto de la fuente introducido manualmente:',
         'No source loaded.': 'No hay ninguna fuente cargada.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5621,6 +5625,8 @@ function useToolforgeSourceFetcher() {
             'Полученная страница — защита от ботов, а не источник. Откройте источник в браузере, скачайте PDF и загрузите его ниже.',
         'The tool could not retrieve the source{status}{reason}. Open the source in your browser, download it, then upload the PDF below.':
             'Инструменту не удалось получить источник{status}{reason}. Откройте источник в браузере, скачайте его и загрузите PDF ниже.',
+        'Verification found that the retrieved page does not contain the cited source. Open the source in your browser, download it, then upload the PDF below.':
+            'Проверка показала, что полученная страница не содержит цитируемого источника. Откройте источник в браузере, скачайте его и загрузите PDF ниже.',
         'Manual Source Text:': 'Текст источника (введён вручную):',
         'No source loaded.': 'Источник не загружен.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -6023,6 +6029,8 @@ function useToolforgeSourceFetcher() {
             'העמוד שאוחזר הוא הגנה מפני בוטים ולא המקור. יש לפתוח את המקור בדפדפן, להוריד את ה־PDF ואז להעלות אותו למטה.',
         'The tool could not retrieve the source{status}{reason}. Open the source in your browser, download it, then upload the PDF below.':
             'הכלי לא הצליח לאחזר את המקור{status}{reason}. יש לפתוח את המקור בדפדפן, להוריד אותו ואז להעלות את ה־PDF למטה.',
+        'Verification found that the retrieved page does not contain the cited source. Open the source in your browser, download it, then upload the PDF below.':
+            'האימות מצא שהעמוד שאוחזר אינו מכיל את המקור המצוטט. יש לפתוח את המקור בדפדפן, להוריד אותו ואז להעלות את ה־PDF למטה.',
         'Manual Source Text:': 'טקסט מקור שהוזן ידנית:',
         'No source loaded.': 'לא נטען מקור.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -8883,6 +8891,11 @@ function useToolforgeSourceFetcher() {
             this.showDownloadableSourceInput(url, message);
         }
 
+        showPostVerificationSourceFallback(url) {
+            const message = this.t('Verification found that the retrieved page does not contain the cited source. Open the source in your browser, download it, then upload the PDF below.');
+            this.showDownloadableSourceInput(url, message);
+        }
+
         // Some protection pages return HTTP 200, so the fetch layer cannot
         // classify them as failures. Keep these signatures deliberately
         // specific: ordinary articles may discuss bots or even Anubis, but do
@@ -9743,6 +9756,9 @@ function useToolforgeSourceFetcher() {
                 // that its source doesn't cover the whole claim, which in the
                 // lead the body may. Shown, with a note, and not ranked.
                 const parsedVerdict = this.parseVerificationResult(result);
+                if (parsedVerdict.verdict === 'SOURCE UNAVAILABLE' && this.activeSourceUrl) {
+                    this.showPostVerificationSourceFallback(this.activeSourceUrl);
+                }
                 const leadDemoted = this.isDemotedLeadVerdict(this.activeRefElement, parsedVerdict.verdict, parsedVerdict.reason_type);
                 const leadNoteEl = document.getElementById('verifier-lead-note');
                 if (leadNoteEl) {
