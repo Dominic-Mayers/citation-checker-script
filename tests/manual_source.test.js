@@ -234,33 +234,39 @@ ${methods}
   assert.match(instance.calls[0].message, /anti-bot challenge/);
 });
 
-test('a Wikipedia Library proxy link skips server fetch and preserves the browser link', () => {
+test('a generic fetch failure preserves the read-online link and offers PDF upload', () => {
   const src = fs.readFileSync(MAIN_JS, 'utf8');
-  assert.match(
+  assert.doesNotMatch(
     src,
     /if \(isWikipediaLibraryProxyUrl\(refUrl\)\) \{\s*this\.showWikipediaLibrarySourceInput\(refUrl\);\s*return;/,
-    'authenticated library links must not be sent to the unauthenticated fetcher',
+    'Wikipedia Library links must be attempted before falling back',
   );
-  const start = src.indexOf('        showWikipediaLibrarySourceInput(url) {');
+  assert.match(
+    src,
+    /this\.showUnavailableSourceInput\(refUrl, status, reason\);\s*return;/,
+    'the ordinary failed-fetch branch must retain the selected source link',
+  );
+  const start = src.indexOf('        showUnavailableSourceInput(url, status = \'\', reason = \'\') {');
   const end = src.indexOf('        // Some protection pages return', start);
-  assert.ok(start !== -1 && end > start, 'could not locate Wikipedia Library source method');
+  assert.ok(start !== -1 && end > start, 'could not locate unavailable-source method');
   const method = src.slice(start, end);
 
   const Harness = new Function(`
     class Harness {
       constructor() { this.calls = []; }
-      t(en) { return en; }
+      t(en, values = {}) { return en.replace('{status}', values.status || '').replace('{reason}', values.reason || ''); }
       showDownloadableSourceInput(url, message) { this.calls.push({ url, message }); }
 ${method}
     }
     return Harness;
   `)();
   const instance = new Harness();
-  const url = 'https://wikipedialibrary.idm.oclc.org/login?url=https://periodicos.example/article';
-  instance.showWikipediaLibrarySourceInput(url);
+  const url = 'https://periodicos.ufsc.br/index.php/principia/article/view/article/29398';
+  instance.showUnavailableSourceInput(url, '', ': Source content was empty or too short to verify');
 
   assert.equal(instance.calls[0].url, url);
-  assert.match(instance.calls[0].message, /requires your browser session/);
+  assert.match(instance.calls[0].message, /empty or too short/);
+  assert.match(instance.calls[0].message, /Open the source in your browser/);
 });
 
 test('an unlinked source opens the PDF upload path and displays its retained locator', () => {

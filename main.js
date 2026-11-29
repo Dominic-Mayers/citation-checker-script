@@ -4827,8 +4827,8 @@ function useToolforgeSourceFetcher() {
             'Le PDF n’a pas pu être récupéré automatiquement. Ouvrez-le dans votre navigateur, téléchargez-le, puis téléversez-le ci-dessous.',
         'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
             'La page récupérée est une protection anti-bot, et non la source. Ouvrez la source dans votre navigateur, téléchargez le PDF, puis téléversez-le ci-dessous.',
-        'This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.':
-            'Ce lien de la Bibliothèque Wikipédia nécessite votre session de navigateur. Ouvrez-le, téléchargez le PDF, puis téléversez-le ci-dessous.',
+        'The tool could not retrieve the source{status}{reason}. Open the source in your browser, download it, then upload the PDF below.':
+            'L’outil n’a pas pu récupérer la source{status}{reason}. Ouvrez la source dans votre navigateur, téléchargez-la, puis téléversez le PDF ci-dessous.',
         'Manual Source Text:': 'Texte de source manuel :',
         'No source loaded.': 'Aucune source chargée.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5225,8 +5225,8 @@ function useToolforgeSourceFetcher() {
             'El PDF no se ha podido obtener automáticamente. Puede abrirse en el navegador, descargarse y cargarse a continuación.',
         'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
             'La página obtenida es una protección antibot, no la fuente. Puede abrirse la fuente en el navegador, descargarse el PDF y cargarse a continuación.',
-        'This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.':
-            'Este enlace de la Biblioteca de Wikipedia requiere la sesión del navegador. Puede abrirse, descargarse el PDF y cargarse a continuación.',
+        'The tool could not retrieve the source{status}{reason}. Open the source in your browser, download it, then upload the PDF below.':
+            'La herramienta no ha podido obtener la fuente{status}{reason}. Puede abrirse la fuente en el navegador, descargarse y cargarse el PDF a continuación.',
         'Manual Source Text:': 'Texto de la fuente introducido manualmente:',
         'No source loaded.': 'No hay ninguna fuente cargada.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -5619,8 +5619,8 @@ function useToolforgeSourceFetcher() {
             'Не удалось получить PDF автоматически. Откройте его в браузере, скачайте и загрузите ниже.',
         'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
             'Полученная страница — защита от ботов, а не источник. Откройте источник в браузере, скачайте PDF и загрузите его ниже.',
-        'This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.':
-            'Эта ссылка Библиотеки Википедии требует сеанса браузера. Откройте её, скачайте PDF и загрузите его ниже.',
+        'The tool could not retrieve the source{status}{reason}. Open the source in your browser, download it, then upload the PDF below.':
+            'Инструменту не удалось получить источник{status}{reason}. Откройте источник в браузере, скачайте его и загрузите PDF ниже.',
         'Manual Source Text:': 'Текст источника (введён вручную):',
         'No source loaded.': 'Источник не загружен.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -6021,8 +6021,8 @@ function useToolforgeSourceFetcher() {
             'לא ניתן היה לאחזר את ה־PDF באופן אוטומטי. יש לפתוח אותו בדפדפן, להוריד אותו ואז להעלות אותו למטה.',
         'The retrieved page is an anti-bot challenge, not the source. Open the source in your browser, download the PDF, then upload it below.':
             'העמוד שאוחזר הוא הגנה מפני בוטים ולא המקור. יש לפתוח את המקור בדפדפן, להוריד את ה־PDF ואז להעלות אותו למטה.',
-        'This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.':
-            'קישור זה של ספריית ויקיפדיה דורש את הפעלת הדפדפן. יש לפתוח אותו, להוריד את ה־PDF ואז להעלות אותו למטה.',
+        'The tool could not retrieve the source{status}{reason}. Open the source in your browser, download it, then upload the PDF below.':
+            'הכלי לא הצליח לאחזר את המקור{status}{reason}. יש לפתוח את המקור בדפדפן, להוריד אותו ואז להעלות את ה־PDF למטה.',
         'Manual Source Text:': 'טקסט מקור שהוזן ידנית:',
         'No source loaded.': 'לא נטען מקור.',
         'Click "Verify Claim" to verify the selected claim against the source.':
@@ -8742,11 +8742,6 @@ function useToolforgeSourceFetcher() {
                     return;
                 }
 
-                if (isWikipediaLibraryProxyUrl(refUrl)) {
-                    this.showWikipediaLibrarySourceInput(refUrl);
-                    return;
-                }
-
                 if (this.isGoogleBooksUrl(refUrl)) {
                     const message = this.t('Google Books sources cannot be fetched. Please paste the source text below.');
                     this.showSourceTextInput(false, message);
@@ -8779,9 +8774,7 @@ function useToolforgeSourceFetcher() {
                     // read as "HTTP 200: Source returned 429".
                     const status = fetchResult.status >= 400 ? ` (HTTP ${fetchResult.status})` : '';
                     const reason = fetchResult.error ? `: ${fetchResult.error}` : '';
-                    const message = this.t('Could not fetch source{status}{reason}. Please paste the source text below.', { status, reason });
-                    this.showSourceTextInput(false, message);
-                    this.updateStatus(message, true);
+                    this.showUnavailableSourceInput(refUrl, status, reason);
                     return;
                 }
 
@@ -8880,8 +8873,8 @@ function useToolforgeSourceFetcher() {
             this.showDownloadableSourceInput(url, message);
         }
 
-        showWikipediaLibrarySourceInput(url) {
-            const message = this.t('This Wikipedia Library link requires your browser session. Open it, download the PDF, then upload it below.');
+        showUnavailableSourceInput(url, status = '', reason = '') {
+            const message = this.t('The tool could not retrieve the source{status}{reason}. Open the source in your browser, download it, then upload the PDF below.', { status, reason });
             this.showDownloadableSourceInput(url, message);
         }
 
