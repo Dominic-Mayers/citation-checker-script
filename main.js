@@ -6565,6 +6565,7 @@ function useToolforgeSourceFetcher() {
                             <div id="verifier-source-override-container" style="display: none; margin-top: 8px;"></div>
                             <div id="verifier-source-input-container" style="display: none; margin-top: 10px;">
                                 <div id="verifier-source-pdf-row">
+                                    <a id="verifier-source-download" class="verifier-source-download-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none;"></a>
                                     <label id="verifier-source-pdf-label" for="verifier-source-pdf-input" role="button" tabindex="0">📄 ${this.t('Upload PDF')}</label>
                                     <input type="file" id="verifier-source-pdf-input" accept=".pdf,application/pdf">
                                     <span id="verifier-source-pdf-hint">${this.t('or paste the text below')}</span>
@@ -8833,6 +8834,10 @@ function useToolforgeSourceFetcher() {
         showSourceTextInput(forOverride = false, message = this.t('No URL found. Please paste the source text below:')) {
             this.sourceInputForOverride = forOverride;
             document.getElementById('verifier-source-input-container').style.display = 'block';
+            const sourceLink = document.getElementById('verifier-source-download');
+            if (sourceLink) sourceLink.style.display = 'none';
+            const pdfLabel = document.getElementById('verifier-source-pdf-label');
+            if (pdfLabel) pdfLabel.textContent = `📄 ${this.t('Upload PDF')}`;
             if (!forOverride) {
                 document.getElementById('verifier-source-text').textContent = message;
             }
@@ -8892,10 +8897,15 @@ function useToolforgeSourceFetcher() {
 
         showDownloadableSourceInput(url, message) {
             this.showSourceTextInput(false, message);
-            document.getElementById('verifier-source-text').innerHTML = `
-                <div>${this.escapeHtml(message)}</div>
-                <a class="verifier-source-download-link" href="${this.escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${this.escapeHtml(this.t('Open source to download'))}</a>
-            `;
+            document.getElementById('verifier-source-text').textContent = message;
+            const sourceLink = document.getElementById('verifier-source-download');
+            if (sourceLink) {
+                sourceLink.href = url;
+                sourceLink.textContent = `1. ${this.t('Open source to download')}`;
+                sourceLink.style.display = 'inline-block';
+            }
+            const pdfLabel = document.getElementById('verifier-source-pdf-label');
+            if (pdfLabel) pdfLabel.textContent = `2. 📄 ${this.t('Upload PDF')}`;
             this.updateStatus(message, true);
         }
 

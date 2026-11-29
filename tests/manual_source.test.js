@@ -121,7 +121,8 @@ test('a blocked source offers the browser download and existing PDF upload path'
   const end = src.indexOf('        hideSourceTextInput() {', start);
   assert.ok(start !== -1 && end > start, 'could not locate showBlockedSourceInput');
   const method = src.slice(start, end);
-  const dom = new JSDOM('<div id="verifier-source-text"></div>');
+  const dom = new JSDOM(`<div id="verifier-source-text"></div>
+    <a id="verifier-source-download" class="verifier-source-download-link" target="_blank" rel="noopener noreferrer"></a><label id="verifier-source-pdf-label"></label>`);
 
   const Harness = new Function('document', `
     class Harness {
@@ -150,12 +151,13 @@ ${method}
   const url = 'https://example.test/source.pdf?x=1&y=2';
   instance.showBlockedSourceInput(url);
 
-  const link = dom.window.document.querySelector('#verifier-source-text a');
+  const link = dom.window.document.getElementById('verifier-source-download');
   assert.equal(link.href, url);
   assert.equal(link.target, '_blank');
   assert.equal(link.rel, 'noopener noreferrer');
   assert.equal(link.className, 'verifier-source-download-link');
-  assert.match(link.textContent, /Open source to download/);
+  assert.match(link.textContent, /^1\. Open source to download/);
+  assert.match(dom.window.document.getElementById('verifier-source-pdf-label').textContent, /^2\./);
   assert.equal(instance.calls[0].kind, 'input', 'the existing upload panel must be opened');
   assert.equal(instance.calls[0].forOverride, false);
   assert.deepEqual(instance.calls.at(-1), {
@@ -176,7 +178,8 @@ test('a direct PDF network failure offers browser download and PDF upload', () =
   const end = src.indexOf('        // The current fetcher returns', start);
   assert.ok(start !== -1 && end > start, 'could not locate failed-PDF source methods');
   const methods = src.slice(start, end);
-  const dom = new JSDOM('<div id="verifier-source-text"></div>');
+  const dom = new JSDOM(`<div id="verifier-source-text"></div>
+    <a id="verifier-source-download"></a><label id="verifier-source-pdf-label"></label>`);
 
   const Harness = new Function('document', `
     class Harness {
