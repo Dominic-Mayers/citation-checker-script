@@ -5035,6 +5035,8 @@ function useToolforgeSourceFetcher() {
         'Select at most {count} PDF pages.': 'Sélectionnez au maximum {count} pages PDF.',
         'Loaded PDF pages {pages} from {name}. Ready to verify.':
             'Pages PDF {pages} chargées depuis {name}. Prêt à vérifier.',
+        'Detected cited pages {locator}. Loaded PDF pages {pages} from {name}. Ready to verify.':
+            'Pages citées détectées : {locator}. Pages PDF {pages} chargées depuis {name}. Prêt à vérifier.',
         'Could not read that PDF: {message}. Try pasting the text instead.':
             'Impossible de lire ce PDF : {message}. Essayez plutôt de coller le texte.',
         'Switched to {name}': 'Basculé vers {name}',
@@ -5435,6 +5437,8 @@ function useToolforgeSourceFetcher() {
         'Select at most {count} PDF pages.': 'Deben seleccionarse como máximo {count} páginas del PDF.',
         'Loaded PDF pages {pages} from {name}. Ready to verify.':
             'Páginas {pages} del PDF cargadas desde {name}. Todo listo para verificar.',
+        'Detected cited pages {locator}. Loaded PDF pages {pages} from {name}. Ready to verify.':
+            'Páginas citadas detectadas: {locator}. Páginas {pages} del PDF cargadas desde {name}. Todo listo para verificar.',
         'Could not read that PDF: {message}. Try pasting the text instead.':
             'No se ha podido leer el PDF: {message}. Se puede pegar el texto en su lugar.',
         'Switched to {name}': 'Se ha cambiado a {name}',
@@ -5831,6 +5835,8 @@ function useToolforgeSourceFetcher() {
         'Select at most {count} PDF pages.': 'Выберите не более {count} страниц PDF.',
         'Loaded PDF pages {pages} from {name}. Ready to verify.':
             'Страницы PDF {pages} из файла {name} загружены. Готово к проверке.',
+        'Detected cited pages {locator}. Loaded PDF pages {pages} from {name}. Ready to verify.':
+            'Обнаружены цитируемые страницы: {locator}. Страницы PDF {pages} из файла {name} загружены. Готово к проверке.',
         'Could not read that PDF: {message}. Try pasting the text instead.':
             'Не удалось прочитать этот PDF: {message}. Попробуйте вставить текст вручную.',
         'Switched to {name}': 'Выполнено переключение на {name}',
@@ -6236,6 +6242,8 @@ function useToolforgeSourceFetcher() {
         'Select at most {count} PDF pages.': 'יש לבחור לכל היותר {count} עמודי PDF.',
         'Loaded PDF pages {pages} from {name}. Ready to verify.':
             'עמודי PDF ‏{pages} מתוך {name} נטענו. מוכן לבדיקה.',
+        'Detected cited pages {locator}. Loaded PDF pages {pages} from {name}. Ready to verify.':
+            'זוהו העמודים המצוטטים: {locator}. עמודי PDF ‏{pages} מתוך {name} נטענו. מוכן לבדיקה.',
         'Could not read that PDF: {message}. Try pasting the text instead.':
             'לא ניתן היה לקרוא את קובץ ה־PDF: {message}. אפשר לנסות להדביק את הטקסט במקום זאת.',
         'Switched to {name}': 'בוצע מעבר ל־{name}',
@@ -9172,12 +9180,21 @@ function useToolforgeSourceFetcher() {
                 this.sourceTextInput.setValue(text);
                 this.loadManualSourceText();
                 const pages = this.lastExtractedPdfPages;
+                const detectedLocator = this.activeSourceLocator?.kind === 'pages'
+                    ? this.activeSourceLocator.text
+                    : null;
                 this.updateStatus(!pages
                     ? this.t('Loaded text from {name}. Ready to verify.', { name: file.name })
-                    : this.t('Loaded PDF pages {pages} from {name}. Ready to verify.', {
-                        pages: pages.join(', '),
-                        name: file.name,
-                    }));
+                    : detectedLocator
+                        ? this.t('Detected cited pages {locator}. Loaded PDF pages {pages} from {name}. Ready to verify.', {
+                            locator: detectedLocator,
+                            pages: pages.join(', '),
+                            name: file.name,
+                        })
+                        : this.t('Loaded PDF pages {pages} from {name}. Ready to verify.', {
+                            pages: pages.join(', '),
+                            name: file.name,
+                        }));
             } catch (error) {
                 console.error('PDF extraction failed:', error);
                 this.updateStatus(this.t('Could not read that PDF: {message}. Try pasting the text instead.', { message: error.message }), true);

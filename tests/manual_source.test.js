@@ -338,6 +338,11 @@ test('PDF upload maps printed ranges and asks for physical pages when needed', a
   const src = fs.readFileSync(MAIN_JS, 'utf8');
   assert.match(src, /this\.activeSourceLocator = pageLocator;/, 'the clicked citation locator must be retained');
   assert.match(src, /this\.extractPdfText\(file, this\.activeSourceLocator\)/, 'PDF upload must pass the retained locator');
+  assert.match(
+    src,
+    /Detected cited pages \{locator\}\. Loaded PDF pages/,
+    'the final upload status must show the locator detected in the reference',
+  );
 
   const start = src.indexOf('        requestPdfPageSelection(message, defaultValue = \'\') {');
   const end = src.indexOf('        // Wire an uploaded PDF', start);
