@@ -5037,6 +5037,7 @@ function useToolforgeSourceFetcher() {
             'Pages PDF {pages} chargées depuis {name}. Prêt à vérifier.',
         'Detected cited pages {locator}. Loaded PDF pages {pages} from {name}. Ready to verify.':
             'Pages citées détectées : {locator}. Pages PDF {pages} chargées depuis {name}. Prêt à vérifier.',
+        'Detected cited pages: {locator}.': 'Pages citées détectées : {locator}.',
         'Could not read that PDF: {message}. Try pasting the text instead.':
             'Impossible de lire ce PDF : {message}. Essayez plutôt de coller le texte.',
         'Switched to {name}': 'Basculé vers {name}',
@@ -5439,6 +5440,7 @@ function useToolforgeSourceFetcher() {
             'Páginas {pages} del PDF cargadas desde {name}. Todo listo para verificar.',
         'Detected cited pages {locator}. Loaded PDF pages {pages} from {name}. Ready to verify.':
             'Páginas citadas detectadas: {locator}. Páginas {pages} del PDF cargadas desde {name}. Todo listo para verificar.',
+        'Detected cited pages: {locator}.': 'Páginas citadas detectadas: {locator}.',
         'Could not read that PDF: {message}. Try pasting the text instead.':
             'No se ha podido leer el PDF: {message}. Se puede pegar el texto en su lugar.',
         'Switched to {name}': 'Se ha cambiado a {name}',
@@ -5837,6 +5839,7 @@ function useToolforgeSourceFetcher() {
             'Страницы PDF {pages} из файла {name} загружены. Готово к проверке.',
         'Detected cited pages {locator}. Loaded PDF pages {pages} from {name}. Ready to verify.':
             'Обнаружены цитируемые страницы: {locator}. Страницы PDF {pages} из файла {name} загружены. Готово к проверке.',
+        'Detected cited pages: {locator}.': 'Обнаружены цитируемые страницы: {locator}.',
         'Could not read that PDF: {message}. Try pasting the text instead.':
             'Не удалось прочитать этот PDF: {message}. Попробуйте вставить текст вручную.',
         'Switched to {name}': 'Выполнено переключение на {name}',
@@ -6244,6 +6247,7 @@ function useToolforgeSourceFetcher() {
             'עמודי PDF ‏{pages} מתוך {name} נטענו. מוכן לבדיקה.',
         'Detected cited pages {locator}. Loaded PDF pages {pages} from {name}. Ready to verify.':
             'זוהו העמודים המצוטטים: {locator}. עמודי PDF ‏{pages} מתוך {name} נטענו. מוכן לבדיקה.',
+        'Detected cited pages: {locator}.': 'זוהו העמודים המצוטטים: {locator}.',
         'Could not read that PDF: {message}. Try pasting the text instead.':
             'לא ניתן היה לקרוא את קובץ ה־PDF: {message}. אפשר לנסות להדביק את הטקסט במקום זאת.',
         'Switched to {name}': 'בוצע מעבר ל־{name}',
@@ -8924,8 +8928,12 @@ function useToolforgeSourceFetcher() {
         }
 
         showDownloadableSourceInput(url, message) {
-            this.showSourceTextInput(false, message);
-            document.getElementById('verifier-source-text').textContent = message;
+            const locatorMessage = this.activeSourceLocator?.kind === 'pages'
+                ? this.t('Detected cited pages: {locator}.', { locator: this.activeSourceLocator.text })
+                : '';
+            const fullMessage = locatorMessage ? `${message} ${locatorMessage}` : message;
+            this.showSourceTextInput(false, fullMessage);
+            document.getElementById('verifier-source-text').textContent = fullMessage;
             const sourceLink = document.getElementById('verifier-source-download');
             if (sourceLink) {
                 sourceLink.href = url;
@@ -8934,7 +8942,7 @@ function useToolforgeSourceFetcher() {
             }
             const pdfLabel = document.getElementById('verifier-source-pdf-label');
             if (pdfLabel) pdfLabel.textContent = `2. 📄 ${this.t('Upload PDF')}`;
-            this.updateStatus(message, true);
+            this.updateStatus(fullMessage, true);
         }
 
         // The current fetcher returns a numeric upstream status. Older proxy

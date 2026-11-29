@@ -301,6 +301,46 @@ ${method}
   assert.match(instance.calls[0].message, /does not contain the cited source/);
 });
 
+test('the PDF request shown after a failed verification displays detected cited pages', () => {
+  const src = fs.readFileSync(MAIN_JS, 'utf8');
+  const start = src.indexOf('        showDownloadableSourceInput(url, message) {');
+  const end = src.indexOf('        // The current fetcher returns', start);
+  assert.ok(start !== -1 && end > start, 'could not locate downloadable-source fallback');
+  const method = src.slice(start, end);
+  const sourceText = { textContent: '' };
+  const sourceLink = { style: {} };
+  const pdfLabel = {};
+  const previousDocument = global.document;
+  global.document = {
+    getElementById(id) {
+      return {
+        'verifier-source-text': sourceText,
+        'verifier-source-download': sourceLink,
+        'verifier-source-pdf-label': pdfLabel,
+      }[id];
+    },
+  };
+  try {
+    const Harness = new Function(`
+      class Harness {
+        constructor() { this.calls = []; }
+        t(en, vars = {}) { return en.replace(/\\{(\\w+)\\}/g, (_, key) => vars[key] ?? ''); }
+        showSourceTextInput(forOverride, message) { this.calls.push({ kind: 'input', message }); }
+        updateStatus(message) { this.calls.push({ kind: 'status', message }); }
+${method}
+      }
+      return Harness;
+    `)();
+    const instance = new Harness();
+    instance.activeSourceLocator = { kind: 'pages', text: 'pp. 107-108 et 171-175' };
+    instance.showDownloadableSourceInput('https://example.test/book', 'Download the source.');
+    assert.match(sourceText.textContent, /Detected cited pages: pp\. 107-108 et 171-175/);
+    assert.match(instance.calls[0].message, /Detected cited pages: pp\. 107-108 et 171-175/);
+  } finally {
+    global.document = previousDocument;
+  }
+});
+
 test('an unlinked source opens the PDF upload path and displays its retained locator', () => {
   const src = fs.readFileSync(MAIN_JS, 'utf8');
   assert.match(
