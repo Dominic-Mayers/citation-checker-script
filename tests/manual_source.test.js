@@ -51,7 +51,8 @@ function harness(state = {}) {
         Object.assign(this, state);
         this.statusLog = [];
       }
-      t(en) { return en; }
+      t(en, vars = {}) { return en.replace(/\\{(\\w+)\\}/g, (_, key) => vars[key] ?? ''); }
+      escapeHtml(value) { return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
       updateStatus(message, isError = false) { this.statusLog.push({ message, isError }); }
       // Stubbed: exercised by other tests, irrelevant to the
       // MAX_MANUAL_SOURCE_CHARS / stale-result regression under test here.
@@ -84,6 +85,18 @@ test('loading manual source text sets activeSource to the new text', () => {
 
   assert.match(instance.activeSource, /Real extracted PDF content about extinction rates\./);
   assert.match(doc.getElementById('verifier-source-text').innerHTML, /Manual Source Text/);
+});
+
+test('a PDF upload keeps detected cited pages visible in the source preview', () => {
+  const { instance, doc } = harness({
+    loadingPdfSource: true,
+    activeSourceLocator: { kind: 'pages', text: 'pp. 107-108 et 171-175' },
+  });
+  instance.sourceTextInput = { getValue: () => 'Extracted book text.' };
+
+  instance.loadManualSourceText();
+
+  assert.match(doc.getElementById('verifier-source-text').textContent, /Detected cited pages: pp\. 107-108 et 171-175/);
 });
 
 test('an overlong paste is trimmed to MAX_MANUAL_SOURCE_CHARS', () => {

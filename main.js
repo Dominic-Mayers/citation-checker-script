@@ -9014,7 +9014,10 @@ function useToolforgeSourceFetcher() {
             const truncationHtml = wasTrimmed
                 ? `<div class="verifier-truncation-warning">${this.t('⚠ The source is long and can only be checked partially.')}</div>`
                 : '';
-            document.getElementById('verifier-source-text').innerHTML = `<strong>${this.t('Manual Source Text:')}</strong><br><em>${preview}</em>${truncationHtml}`;
+            const locatorHtml = this.loadingPdfSource && this.activeSourceLocator?.kind === 'pages'
+                ? `<div><strong>${this.escapeHtml(this.t('Detected cited pages: {locator}.', { locator: this.activeSourceLocator.text }))}</strong></div>`
+                : '';
+            document.getElementById('verifier-source-text').innerHTML = `<strong>${this.t('Manual Source Text:')}</strong>${locatorHtml}<br><em>${preview}</em>${truncationHtml}`;
             this.sourceInputForOverride = false;
             this.hideSourceTextInput();
             this.updateButtonVisibility();
@@ -9186,7 +9189,15 @@ function useToolforgeSourceFetcher() {
                     return;
                 }
                 this.sourceTextInput.setValue(text);
-                this.loadManualSourceText();
+                // Keep the detected citation locator in the persistent source
+                // preview. A status message alone is easy to miss and is later
+                // replaced as verification proceeds.
+                this.loadingPdfSource = true;
+                try {
+                    this.loadManualSourceText();
+                } finally {
+                    this.loadingPdfSource = false;
+                }
                 const pages = this.lastExtractedPdfPages;
                 const detectedLocator = this.activeSourceLocator?.kind === 'pages'
                     ? this.activeSourceLocator.text
