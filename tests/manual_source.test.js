@@ -378,6 +378,19 @@ ${methods}
   assert.deepEqual(requested, [10, 11, 12], 'printed labels must map to physical PDF pages');
 
   requested.length = 0;
+  labels[19] = '330';
+  labels[20] = '331';
+  const disjoint = {
+    kind: 'pages', start: 317, end: 318, text: 'pp. 317-318, 330-331',
+    ranges: [{ start: 317, end: 318 }, { start: 330, end: 331 }],
+  };
+  assert.equal(
+    await instance.extractPdfText(file, disjoint),
+    'Text on page 10\n\nText on page 11\n\nText on page 20\n\nText on page 21',
+  );
+  assert.deepEqual(requested, [10, 11, 20, 21], 'all disjoint printed ranges must be extracted');
+
+  requested.length = 0;
   instance.requestPdfPageSelection = () => '20-21';
   const textual = { kind: 'text', text: 'chap. 2, sec. 5' };
   assert.equal(

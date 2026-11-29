@@ -27,6 +27,29 @@ test('extractPageLocator preserves numeric ranges and extractPageNumber stays ba
   assert.equal(extractPageNumber(ref, doc), 317);
 });
 
+test('extractPageLocator preserves multiple disjoint page ranges', () => {
+  const { doc, ref } = referenceWithText('Book title, pp. 102–104 et 121–123.');
+  assert.deepEqual(extractPageLocator(ref, doc), {
+    kind: 'pages',
+    start: 102,
+    end: 104,
+    text: 'pp. 102–104 et 121–123',
+    ranges: [{ start: 102, end: 104 }, { start: 121, end: 123 }],
+  });
+  assert.equal(extractPageNumber(ref, doc), 102);
+});
+
+test('extractPageLocator accepts repeated page markers between locators', () => {
+  const { doc, ref } = referenceWithText('Book, pp. 102–104 et p. 121 ; pp. 130–132.');
+  assert.deepEqual(extractPageLocator(ref, doc), {
+    kind: 'pages',
+    start: 102,
+    end: 104,
+    text: 'pp. 102–104 et p. 121 ; pp. 130–132',
+    ranges: [{ start: 102, end: 104 }, { start: 121, end: 121 }, { start: 130, end: 132 }],
+  });
+});
+
 test('extractPageLocator preserves chapter and section locators for manual PDF mapping', () => {
   const { doc, ref } = referenceWithText('Book title, chap. 2, sec. 5.');
   assert.deepEqual(extractPageLocator(ref, doc), { kind: 'text', text: 'chap. 2, sec. 5.' });

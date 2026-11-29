@@ -1367,13 +1367,20 @@ function extractPageLocator(refElement, doc = globalThis.document) {
     // main reference: a page there ("pp. 600–700") is the whole work's range,
     // and fetching only its first page would hide the cited one.
     const text = footnoteText(refTarget);
-    // Numeric page or page range: "p. 42", "pp. 42-43", "pages 42–43".
-    const pages = text.match(/\bp(?:p|ages?)?\.?\s*(\d+)(?:\s*[-–—]\s*(\d+))?/i);
+    // Numeric pages and ranges: "p. 42", "pp. 42-43", or
+    // "pp. 102–104 et 121–123". Keep every disjoint range for PDF uploads;
+    // start/end remain the first range for callers that fetch a single page.
+    const pages = text.match(/\bp(?:p|ages?)?\.?\s*(\d+(?:\s*[-–—]\s*\d+)?(?:\s*(?:,|;|et|and|&)\s*(?:p(?:p|ages?)?\.?\s*)?\d+(?:\s*[-–—]\s*\d+)?)*)/i);
     if (pages) {
-        const start = parseInt(pages[1], 10);
-        const end = pages[2] ? parseInt(pages[2], 10) : start;
+        const ranges = Array.from(pages[1].matchAll(/(\d+)(?:\s*[-–—]\s*(\d+))?/g), match => {
+            const start = parseInt(match[1], 10);
+            return { start, end: match[2] ? parseInt(match[2], 10) : start };
+        });
+        const [{ start, end }] = ranges;
         console.log('[CitationVerifier] Extracted page locator:', start, end);
-        return { kind: 'pages', start, end, text: pages[0] };
+        const locator = { kind: 'pages', start, end, text: pages[0] };
+        if (ranges.length > 1) locator.ranges = ranges;
+        return locator;
     }
 
     // Non-page locators cannot be mapped to PDF pages automatically, but keep
@@ -5019,10 +5026,10 @@ function useToolforgeSourceFetcher() {
         'Loaded page {page} from {name}. Ready to verify.': 'Page {page} chargée depuis {name}. Prêt à vérifier.',
         'The cited page {page} is not present in this PDF ({pages} pages).':
             'La page citée {page} n’est pas présente dans ce PDF ({pages} pages).',
-        'The reference cites {locator}, but this PDF does not identify matching printed pages. Enter the corresponding PDF page or range (for example, 12 or 12-14).':
-            'La référence cite {locator}, mais ce PDF n’identifie pas les pages imprimées correspondantes. Indiquez la page ou la plage PDF correspondante (par exemple 12 ou 12-14).',
-        'The reference uses locator "{locator}". Enter the corresponding PDF page or range (for example, 12 or 12-14).':
-            'La référence utilise le repère « {locator} ». Indiquez la page ou la plage PDF correspondante (par exemple 12 ou 12-14).',
+        'The reference cites {locator}, but this PDF does not identify matching printed pages. Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).':
+            'La référence cite {locator}, mais ce PDF n’identifie pas les pages imprimées correspondantes. Indiquez une ou plusieurs pages ou plages PDF correspondantes, séparées par des virgules (par exemple 12, 15-17, 23).',
+        'The reference uses locator "{locator}". Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).':
+            'La référence utilise le repère « {locator} ». Indiquez une ou plusieurs pages ou plages PDF correspondantes, séparées par des virgules (par exemple 12, 15-17, 23).',
         'Invalid PDF page selection. Enter a page or range such as 12, 12-14, or 12, 15.':
             'Sélection de pages PDF invalide. Indiquez une page ou une plage comme 12, 12-14 ou 12, 15.',
         'Select at most {count} PDF pages.': 'Sélectionnez au maximum {count} pages PDF.',
@@ -5419,10 +5426,10 @@ function useToolforgeSourceFetcher() {
         'Loaded page {page} from {name}. Ready to verify.': 'Página {page} cargada desde {name}. Todo listo para verificar.',
         'The cited page {page} is not present in this PDF ({pages} pages).':
             'La página citada {page} no está presente en este PDF ({pages} páginas).',
-        'The reference cites {locator}, but this PDF does not identify matching printed pages. Enter the corresponding PDF page or range (for example, 12 or 12-14).':
-            'La referencia cita {locator}, pero el PDF no identifica las páginas impresas correspondientes. Indíquese la página o el intervalo del PDF correspondiente (por ejemplo, 12 o 12-14).',
-        'The reference uses locator "{locator}". Enter the corresponding PDF page or range (for example, 12 or 12-14).':
-            'La referencia usa el localizador «{locator}». Indíquese la página o el intervalo del PDF correspondiente (por ejemplo, 12 o 12-14).',
+        'The reference cites {locator}, but this PDF does not identify matching printed pages. Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).':
+            'La referencia cita {locator}, pero el PDF no identifica las páginas impresas correspondientes. Indíquense una o más páginas o intervalos del PDF, separados por comas (por ejemplo, 12, 15-17, 23).',
+        'The reference uses locator "{locator}". Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).':
+            'La referencia usa el localizador «{locator}». Indíquense una o más páginas o intervalos del PDF, separados por comas (por ejemplo, 12, 15-17, 23).',
         'Invalid PDF page selection. Enter a page or range such as 12, 12-14, or 12, 15.':
             'La selección de páginas del PDF no es válida. Indíquese una página o un intervalo como 12, 12-14 o 12, 15.',
         'Select at most {count} PDF pages.': 'Deben seleccionarse como máximo {count} páginas del PDF.',
@@ -5815,10 +5822,10 @@ function useToolforgeSourceFetcher() {
         'Loaded page {page} from {name}. Ready to verify.': 'Страница {page} из файла {name} загружена. Готово к проверке.',
         'The cited page {page} is not present in this PDF ({pages} pages).':
             'Указанной страницы {page} нет в этом PDF-файле ({pages} страниц).',
-        'The reference cites {locator}, but this PDF does not identify matching printed pages. Enter the corresponding PDF page or range (for example, 12 or 12-14).':
-            'В ссылке указано {locator}, но PDF не содержит соответствующих меток печатных страниц. Введите соответствующую страницу или диапазон PDF (например, 12 или 12-14).',
-        'The reference uses locator "{locator}". Enter the corresponding PDF page or range (for example, 12 or 12-14).':
-            'В ссылке используется указатель «{locator}». Введите соответствующую страницу или диапазон PDF (например, 12 или 12-14).',
+        'The reference cites {locator}, but this PDF does not identify matching printed pages. Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).':
+            'В ссылке указано {locator}, но PDF не содержит соответствующих меток печатных страниц. Введите одну или несколько страниц или диапазонов PDF через запятую (например, 12, 15-17, 23).',
+        'The reference uses locator "{locator}". Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).':
+            'В ссылке используется указатель «{locator}». Введите одну или несколько страниц или диапазонов PDF через запятую (например, 12, 15-17, 23).',
         'Invalid PDF page selection. Enter a page or range such as 12, 12-14, or 12, 15.':
             'Неверно выбраны страницы PDF. Введите страницу или диапазон, например 12, 12-14 или 12, 15.',
         'Select at most {count} PDF pages.': 'Выберите не более {count} страниц PDF.',
@@ -6220,10 +6227,10 @@ function useToolforgeSourceFetcher() {
         'Loaded page {page} from {name}. Ready to verify.': 'עמוד {page} מתוך {name} נטען. מוכן לבדיקה.',
         'The cited page {page} is not present in this PDF ({pages} pages).':
             'העמוד המצוטט {page} אינו קיים בקובץ PDF זה ({pages} עמודים).',
-        'The reference cites {locator}, but this PDF does not identify matching printed pages. Enter the corresponding PDF page or range (for example, 12 or 12-14).':
-            'ההפניה מציינת {locator}, אך קובץ ה־PDF אינו מזהה את עמודי הדפוס המתאימים. יש להזין את עמוד ה־PDF או את הטווח המתאים (לדוגמה 12 או 12-14).',
-        'The reference uses locator "{locator}". Enter the corresponding PDF page or range (for example, 12 or 12-14).':
-            'ההפניה משתמשת במאתר „{locator}”. יש להזין את עמוד ה־PDF או את הטווח המתאים (לדוגמה 12 או 12-14).',
+        'The reference cites {locator}, but this PDF does not identify matching printed pages. Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).':
+            'ההפניה מציינת {locator}, אך קובץ ה־PDF אינו מזהה את עמודי הדפוס המתאימים. יש להזין עמוד PDF אחד או יותר או טווחים, מופרדים בפסיקים (לדוגמה 12, 15-17, 23).',
+        'The reference uses locator "{locator}". Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).':
+            'ההפניה משתמשת במאתר „{locator}”. יש להזין עמוד PDF אחד או יותר או טווחים, מופרדים בפסיקים (לדוגמה 12, 15-17, 23).',
         'Invalid PDF page selection. Enter a page or range such as 12, 12-14, or 12, 15.':
             'בחירת עמודי ה־PDF אינה תקינה. יש להזין עמוד או טווח כגון 12, 12-14 או 12, 15.',
         'Select at most {count} PDF pages.': 'יש לבחור לכל היותר {count} עמודי PDF.',
@@ -9080,30 +9087,41 @@ function useToolforgeSourceFetcher() {
             if (!locator) return undefined;
 
             if (locator.kind === 'pages') {
+                const ranges = locator.ranges || [{ start: locator.start, end: locator.end }];
                 let labels = null;
                 try {
                     labels = typeof pdf.getPageLabels === 'function' ? await pdf.getPageLabels() : null;
                 } catch (_) {}
                 if (Array.isArray(labels)) {
-                    const startIndex = labels.findIndex(label => String(label) === String(locator.start));
-                    const endIndex = labels.findIndex(label => String(label) === String(locator.end));
-                    if (startIndex !== -1 && endIndex >= startIndex) {
-                        return this.parsePdfPageSelection(`${startIndex + 1}-${endIndex + 1}`, pdf.numPages);
+                    const physicalRanges = [];
+                    for (const range of ranges) {
+                        const startIndex = labels.findIndex(label => String(label) === String(range.start));
+                        const endIndex = labels.findIndex(label => String(label) === String(range.end));
+                        if (startIndex === -1 || endIndex < startIndex) {
+                            physicalRanges.length = 0;
+                            break;
+                        }
+                        physicalRanges.push(startIndex === endIndex
+                            ? String(startIndex + 1)
+                            : `${startIndex + 1}-${endIndex + 1}`);
+                    }
+                    if (physicalRanges.length === ranges.length) {
+                        return this.parsePdfPageSelection(physicalRanges.join(', '), pdf.numPages);
                     }
                 }
 
-                const cited = locator.start === locator.end
-                    ? String(locator.start)
-                    : `${locator.start}-${locator.end}`;
+                const cited = ranges.map(range => range.start === range.end
+                    ? String(range.start)
+                    : `${range.start}-${range.end}`).join(', ');
                 const answer = this.requestPdfPageSelection(
-                    this.t('The reference cites {locator}, but this PDF does not identify matching printed pages. Enter the corresponding PDF page or range (for example, 12 or 12-14).', { locator: locator.text || cited }),
+                    this.t('The reference cites {locator}, but this PDF does not identify matching printed pages. Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).', { locator: locator.text || cited }),
                     cited,
                 );
                 return answer == null ? null : this.parsePdfPageSelection(answer, pdf.numPages);
             }
 
             const answer = this.requestPdfPageSelection(
-                this.t('The reference uses locator "{locator}". Enter the corresponding PDF page or range (for example, 12 or 12-14).', { locator: locator.text }),
+                this.t('The reference uses locator "{locator}". Enter one or more corresponding PDF pages or ranges, separated by commas (for example, 12, 15-17, 23).', { locator: locator.text }),
             );
             return answer == null ? null : this.parsePdfPageSelection(answer, pdf.numPages);
         }

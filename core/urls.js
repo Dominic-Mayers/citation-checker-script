@@ -240,13 +240,20 @@ export function extractPageLocator(refElement, doc = globalThis.document) {
     // main reference: a page there ("pp. 600–700") is the whole work's range,
     // and fetching only its first page would hide the cited one.
     const text = footnoteText(refTarget);
-    // Numeric page or page range: "p. 42", "pp. 42-43", "pages 42–43".
-    const pages = text.match(/\bp(?:p|ages?)?\.?\s*(\d+)(?:\s*[-–—]\s*(\d+))?/i);
+    // Numeric pages and ranges: "p. 42", "pp. 42-43", or
+    // "pp. 102–104 et 121–123". Keep every disjoint range for PDF uploads;
+    // start/end remain the first range for callers that fetch a single page.
+    const pages = text.match(/\bp(?:p|ages?)?\.?\s*(\d+(?:\s*[-–—]\s*\d+)?(?:\s*(?:,|;|et|and|&)\s*(?:p(?:p|ages?)?\.?\s*)?\d+(?:\s*[-–—]\s*\d+)?)*)/i);
     if (pages) {
-        const start = parseInt(pages[1], 10);
-        const end = pages[2] ? parseInt(pages[2], 10) : start;
+        const ranges = Array.from(pages[1].matchAll(/(\d+)(?:\s*[-–—]\s*(\d+))?/g), match => {
+            const start = parseInt(match[1], 10);
+            return { start, end: match[2] ? parseInt(match[2], 10) : start };
+        });
+        const [{ start, end }] = ranges;
         console.log('[CitationVerifier] Extracted page locator:', start, end);
-        return { kind: 'pages', start, end, text: pages[0] };
+        const locator = { kind: 'pages', start, end, text: pages[0] };
+        if (ranges.length > 1) locator.ranges = ranges;
+        return locator;
     }
 
     // Non-page locators cannot be mapped to PDF pages automatically, but keep
